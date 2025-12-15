@@ -84,11 +84,33 @@ jobs:
             -Dlog4j.configurationFile=file://$(pwd)/tools/ci/log4j.properties \
             | tee ${{ env.MVN_BUILD_OUTPUT_FILE }}
 
+      - name: Download Python CI scripts from Apache Flink
+        run: |
+          # Determine Flink branch from version (e.g., 1.20.0 or 1.20-SNAPSHOT -> release-1.20)
+          FLINK_VERSION="${{ inputs.flink_version }}"
+          FLINK_VERSION_CLEAN="${FLINK_VERSION%-SNAPSHOT}"
+          FLINK_BRANCH="release-$(echo $FLINK_VERSION_CLEAN | cut -d. -f1,2)"
+
+          echo "Downloading Python CI scripts from apache/flink branch: $FLINK_BRANCH"
+
+          mkdir -p flink-python/dev
+          cd flink-python/dev
+
+          # Download all required scripts from apache/flink
+          SCRIPT_BASE_URL="https://raw.githubusercontent.com/apache/flink/refs/heads/${FLINK_BRANCH}/flink-python/dev"
+
+          curl -fsSL -o lint-python.sh "${SCRIPT_BASE_URL}/lint-python.sh"
+          curl -fsSL -o install_command.sh "${SCRIPT_BASE_URL}/install_command.sh"
+          curl -fsSL -o build-wheels.sh "${SCRIPT_BASE_URL}/build-wheels.sh"
+          curl -fsSL -o glibc_version_fix.h "${SCRIPT_BASE_URL}/glibc_version_fix.h"
+
+          # Make scripts executable
+          chmod +x *.sh
+
       - name: Run Python test
         timeout-minutes: ${{ inputs.timeout_test }}
         run: |
           set -o pipefail
 
           cd flink-python
-          chmod a+x dev/* 
           ./dev/lint-python.sh -e mypy,sphinx | tee ${{ env.MVN_BUILD_OUTPUT_FILE }}
