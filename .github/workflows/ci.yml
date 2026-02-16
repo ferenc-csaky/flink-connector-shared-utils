@@ -73,6 +73,9 @@ jobs:
         jdk: ${{ fromJSON(format('[{0}]', inputs.jdk_version)) }}
     timeout-minutes: ${{ inputs.timeout_global }}
     env:
+      # Testcontainers (via docker-java) can be impacted by a pinned/old Docker API version.
+      # Pin to a version accepted by current GitHub-hosted runner Docker daemons.
+      DOCKER_API_VERSION: "1.44"
       MVN_COMMON_OPTIONS: -U -B --no-transfer-progress -Dflink.version=${{ inputs.flink_version }}
       MVN_CONNECTION_OPTIONS: -Dhttp.keepAlive=false -Dmaven.wagon.http.pool=false -Dmaven.wagon.httpconnectionManager.ttlSeconds=120
       FLINK_CACHE_DIR: "/tmp/cache/flink"
